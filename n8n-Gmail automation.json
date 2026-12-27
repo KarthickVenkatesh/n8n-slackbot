@@ -1,0 +1,253 @@
+{
+  "name": "n8n-Gmail automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        -144
+      ],
+      "id": "afc6caf4-642e-45f7-a6b4-d715bab9afad",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1bcUaeO9wHPhAg1YL9aLxyTO939j8Nu5f",
+          "mode": "list",
+          "cachedResultName": "student_enrollment_raw.csv",
+          "cachedResultUrl": "https://drive.google.com/file/d/1bcUaeO9wHPhAg1YL9aLxyTO939j8Nu5f/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -544,
+        -144
+      ],
+      "id": "52f2d686-85fd-4cb4-95f3-9f2721f9711c",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hsVouZkBHUubNRg5",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        -144
+      ],
+      "id": "bdea22f2-109a-4fb8-8f85-4d1a8d4c824f",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/;\nconst PHONE_REGEX = /^[6-9]\\d{9}$/; // 10-digit Indian mobile; use /^\\d{10}$/ for generic 10 digits\nconst STUDENT_ID_REGEX = /^STU\\d+$/i;\nconst NAME_REGEX = /^[A-Za-z .'-]+$/;\nconst CITY_REGEX = /^[A-Za-z\\s-]+$/;\nconst ALLOWED_COURSES = new Set([\"python\", \"java\", \"sql\", \"javascript\", \"data science\"]);\nconst TRUTHY_FEE_VALUES = new Set([\"yes\", \"true\", \"1\", \"paid\"]);\n\nfunction toTitleCase(value) {\n  return String(value ?? \"\")\n    .trim()\n    .replace(/\\s+/g, \" \")\n    .toLowerCase()\n    .replace(/\\b\\w/g, (char) => char.toUpperCase());\n}\n\nfunction parseDdMmYyyy(dateStr) {\n  const match = /^(\\d{2})-(\\d{2})-(\\d{4})$/.exec(dateStr);\n  if (!match) return null;\n\n  const day = Number(match[1]);\n  const month = Number(match[2]);\n  const year = Number(match[3]);\n\n  const date = new Date(Date.UTC(year, month - 1, day));\n  if (\n    date.getUTCFullYear() !== year ||\n    date.getUTCMonth() !== month - 1 ||\n    date.getUTCDate() !== day\n  ) {\n    return null;\n  }\n  return date;\n}\n\nfunction validateRecord(record) {\n  const errors = [];\n\n  const studentId = String(record.Student_ID ?? \"\").trim();\n  const name = String(record.Name ?? \"\").trim();\n  const email = String(record.Email ?? \"\").trim();\n  const phone = String(record.Phone ?? \"\").replace(/\\D/g, \"\");\n  const course = String(record.Course ?? \"\").trim().toLowerCase();\n  const feePaid = String(record.Fee_Paid ?? \"\").trim().toLowerCase();\n  const city = String(record.City ?? \"\").trim();\n  const enrolledDate = String(record.Enrolled_Date ?? \"\").trim();\n\n  if (!STUDENT_ID_REGEX.test(studentId)) {\n    errors.push(\"Invalid Student_ID\");\n  }\n\n  if (name.length < 2 || !NAME_REGEX.test(name)) {\n    errors.push(\"Invalid Name\");\n  }\n\n  if (!EMAIL_REGEX.test(email)) {\n    errors.push(\"Invalid Email\");\n  }\n\n  if (!PHONE_REGEX.test(phone)) {\n    errors.push(\"Invalid Phone\");\n  }\n\n  if (!ALLOWED_COURSES.has(course)) {\n    errors.push(\"Invalid Course\");\n  }\n\n  if (!TRUTHY_FEE_VALUES.has(feePaid)) {\n    errors.push(\"Fee_Paid must be yes/paid\");\n  }\n\n  if (!city || !CITY_REGEX.test(city)) {\n    errors.push(\"Invalid City\");\n  }\n\n  const parsedDate = parseDdMmYyyy(enrolledDate);\n  if (!parsedDate) {\n    errors.push(\"Invalid Enrolled_Date (expected DD-MM-YYYY)\");\n  } else if (parsedDate.getTime() > Date.now()) {\n    errors.push(\"Enrolled_Date is in the future\");\n  }\n\n  return { isValid: errors.length === 0, errors };\n}\n\nconst validItems = [];\n\nfor (const item of $input.all()) {\n  const record = item.json ?? {};\n  const { isValid } = validateRecord(record);\n\n  if (isValid) {\n    validItems.push({\n      json: {\n        Student_ID: String(record.Student_ID).trim().toUpperCase(),\n        Name: toTitleCase(record.Name),\n        Email: String(record.Email).trim().toLowerCase(),\n        Phone: String(record.Phone).replace(/\\D/g, \"\"),\n        Course: String(record.Course).trim().toLowerCase(),\n        Fee_Paid: true,\n        City: toTitleCase(record.City),\n        Enrolled_Date: String(record.Enrolled_Date).trim(),\n      },\n    });\n  }\n}\n\nreturn validItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -144
+      ],
+      "id": "a16c29cf-9111-4e56-8dfb-b13fc2bbff41",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -144
+      ],
+      "id": "b37322a5-02a5-4984-beda-c0493d6551da",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "name": "student_enrollmenent_cleaned",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        544,
+        -208
+      ],
+      "id": "3cac187a-0069-4fb8-b7a8-57f9f0a54141",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "hsVouZkBHUubNRg5",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        -144
+      ],
+      "id": "a7e1ea64-0b2d-442f-a10c-61cf066625a4",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "sendTo": "venkyykarthick@gmail.com",
+        "subject": "Student cleanup file",
+        "emailType": "text",
+        "message": "Hi Karthick, PFA attached file",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        -48
+      ],
+      "id": "8ce5f5f7-9e91-4b37-9257-880358a42711",
+      "name": "Send a message",
+      "webhookId": "700eaef8-5bc8-49f4-904c-cb23aacad004",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1yWWg3I522Kcm1Gm",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "43626b99-8cce-488f-9f5d-c7c5ce7869a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed102faa2ac001822ed9388ee3643882fc62c24c43b022341d74f38ab952f89e"
+  },
+  "nodeGroups": [],
+  "id": "FnOvasBqIF3hZqmQ",
+  "tags": []
+}
