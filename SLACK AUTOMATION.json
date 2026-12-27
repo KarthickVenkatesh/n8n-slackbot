@@ -1,0 +1,136 @@
+{
+  "name": "SLACK AUTOMATION",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=message: {{ $json.text }}\nVerify if the message is a valid dish name first. if not then respond back as invalid dish name else display the dish recipe in  below format:\nTo make Paneer Butter Masala you'll need:\n- Paneer\n- Butter\n- Tomatoes, onions, cashews\n- Cream, "
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -80
+      ],
+      "id": "378d48c2-9429-428a-a91f-8092e64bc7f5",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "58ccFJ6Que6hf4cS",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0D05N5QSRZ",
+          "mode": "list",
+          "cachedResultName": "n8n-bot-channel"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        -80
+      ],
+      "id": "28bcdae0-7e94-466e-8f18-d2cb03d26dcb",
+      "name": "Slack Trigger",
+      "webhookId": "7695d924-0c4e-42af-8196-9397b01824a9",
+      "credentials": {
+        "slackApi": {
+          "id": "Hhauf5IOV1uokzA6",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0D05N5QSRZ",
+          "mode": "list",
+          "cachedResultName": "n8n-bot-channel"
+        },
+        "text": "={{ $json.output[0].content[0].text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        64,
+        -80
+      ],
+      "id": "10ca432b-a6ac-47a5-a517-5fd877ed8e2d",
+      "name": "Send a message",
+      "webhookId": "a2ff58c0-63c9-4798-acb3-94c54aecddfa",
+      "credentials": {
+        "slackApi": {
+          "id": "Hhauf5IOV1uokzA6",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4a0248f1-16b9-45a2-9e29-d89edcf3a092",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed102faa2ac001822ed9388ee3643882fc62c24c43b022341d74f38ab952f89e"
+  },
+  "nodeGroups": [],
+  "id": "JyhqgTNXnBCWNnOm",
+  "tags": []
+}
